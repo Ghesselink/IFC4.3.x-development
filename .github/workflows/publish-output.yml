@@ -17,14 +17,15 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ github.server_url == 'https://github.com' && github.repository == 'buildingSMART/IFC4.x-development' }}
+    if: ${{ github.server_url == 'https://github.com' && (github.repository == 'buildingSMART/IFC4.x-development' || github.repository == 'Ghesselink/IFC4.3.x-development') }}
     runs-on: ubuntu-22.04
     # ifc4.4-main publishes two sites from one push: DEV, and the preview, which is DEV
     # with the open pull requests labelled tunnel-ready-for-review merged on top (#4)
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ fromJSON(github.ref_name == 'ifc4.4-main' && '["dev", "preview"]' || '["dev"]') }}
+        # fork test: the branch preview/issue4-44 stands in for ifc4.4-main
+        variant: ${{ fromJSON((github.ref_name == 'ifc4.4-main' || github.ref_name == 'preview/issue4-44') && '["dev", "preview"]' || '["dev"]') }}
     timeout-minutes: ${{ matrix.variant == 'preview' && 180 || 120 }}
     env:
       REPO_DIR: ${{ github.workspace }}/ifc43
@@ -54,6 +55,13 @@ jobs:
             ifc4.4-main:preview)
               echo "TARGET_SITE_DIR=${GITHUB_WORKSPACE}/output-repo/IFC/DEV/IFC4_4_PREVIEW/HTML" >> "$GITHUB_ENV"
               ;;
+            preview/*:dev)
+              # fork test runs: publish under IFC/PREVIEW/<branch tail> on the preview site
+              echo "TARGET_SITE_DIR=${GITHUB_WORKSPACE}/output-repo/IFC/PREVIEW/${GITHUB_REF_NAME#preview/}" >> "$GITHUB_ENV"
+              ;;
+            preview/*:preview)
+              echo "TARGET_SITE_DIR=${GITHUB_WORKSPACE}/output-repo/IFC/PREVIEW/${GITHUB_REF_NAME#preview/}-preview" >> "$GITHUB_ENV"
+              ;;
             *)
               echo "Unsupported branch: ${GITHUB_REF_NAME} (${VARIANT})"
               exit 1
@@ -75,8 +83,8 @@ jobs:
       - name: Check out tooling
         uses: actions/checkout@v4
         with:
-          repository: buildingSMART/IFC4.x-tooling
-          ref: main
+          repository: Ghesselink/IFC4.x-tooling   # fork test: the tooling of issue #4
+          ref: issue4-preview
           path: tooling
           fetch-depth: 1
           persist-credentials: false
@@ -112,7 +120,7 @@ jobs:
       - name: Check out output repository
         uses: actions/checkout@v4
         with:
-          repository: buildingSMART/Standards-builds
+          repository: ghesselink/IFC4.3.x-output-2   # fork test: the Pages site behind ifc44-docs.geerthesselink.com
           path: output-repo
           fetch-depth: 1
           token: ${{ secrets.OUTPUT_2_TOKEN }}
@@ -159,10 +167,11 @@ jobs:
           set -euxo pipefail
           git remote add upstream https://github.com/buildingSMART/IFC4.x-development.git
           python ../tooling/tools/git_ifc.py install --remote upstream
-          git config user.name "bSI-Bot"
-          git config user.email "${{ secrets.BSI_BOT_EMAIL }}"
+          git config user.name "Ghesselink (publish workflow)"
+          git config user.email "${{ secrets.BSI_BOT_EMAIL || 'ghesselink@users.noreply.github.com' }}"
+          # fork test: today's labelled PRs still carry their code/ lines (in the tooling since B5)
           git ifc pr merge --auto --all-prs --codes-only --label tunnel-ready-for-review --remote upstream \
-            --summary-json "${RUNNER_TEMP}/preview-merges.json"
+            --summary-json "${RUNNER_TEMP}/preview-merges.json" --tooling-changes drop
           # the published commit lists what the preview contains
           python - "${RUNNER_TEMP}/preview-merges.json" >> "$GITHUB_ENV" <<'PY'
           import json, os, sys
@@ -267,8 +276,8 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          git config user.name "bSI-Bot"
-          git config user.email ${{ secrets.BSI_BOT_EMAIL }}
+          git config user.name "Ghesselink (publish workflow)"
+          git config user.email "${{ secrets.BSI_BOT_EMAIL || 'ghesselink@users.noreply.github.com' }}"
           git add -A "${TARGET_SITE_DIR}"
           if git diff --cached --quiet; then
             echo "No output changes to commit."
