@@ -2,13 +2,19 @@
 
 ## Content
 
+{% if is_preview %}
+**This is not the IFC 4.4 standard**. This is a preview of the IFC 4.4.x specification - with pending pull requests applied ahead of review. It is an evolution of the IFC 4.3_ADD2 (ISO 16739-1:2024).
+{% else %}
 This is the **latest available, work-in-progress** documentation of the IFC 4.4.x specification. It is an evolution of the IFC 4.3_ADD2 (ISO 16739-1:2024).
+{% endif %}
 
 <img src="../../../figures/ifc4_4_cover.jpg" width="800">
 
 ## Contributing 
+{% if not is_preview %}
 For those interested in contributing, use the `edit on GitHub` button to suggest changes.
 
+{% endif %}
 This HTML is automatically generated from the latest published source files, namely: [UML IFC schema files](https://github.com/{{ target_repo }}/tree/{{ branch }}/schemas) and [Markdown content](https://github.com/{{ target_repo }}/tree/{{ branch }}/docs) (with the definitions and documentations).
 
 ## Copyright
