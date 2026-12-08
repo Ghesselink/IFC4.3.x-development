@@ -131,7 +131,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: buildingSMART/IFC4.x-tooling
-          ref: main
+          ref: add-pr-merge-tooling   # fork test: head of tooling #21, which #1285 depends on
           path: ifc43/code
           fetch-depth: 1
           persist-credentials: false

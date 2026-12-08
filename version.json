@@ -5,5 +5,7 @@
         "DEVELOPMENT": "⚠ buildingSMART Working Draft. All content is under development.",
         "OFFICIAL": "✓ Official release"
     },
-    "status": "DEVELOPMENT"
+    "status": "DEVELOPMENT",
+    "preview_pr_repository": "buildingSMART/IFC4.x-development",
+    "preview_pr_label": "tunnel-ready-for-review"
 }
