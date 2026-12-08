@@ -6,6 +6,9 @@ on:
     branches:
       - ifc4.3-main
       - ifc4.4-main
+      # fork test: stand-ins for ifc4.3-main and the recreated ifc4.4-main
+      - fork-test/1285-43
+      - fork-test/1285-44
 
 permissions:
   contents: read
@@ -17,7 +20,7 @@ concurrency:
 
 jobs:
   configure:
-    if: ${{ github.server_url == 'https://github.com' && github.repository == 'buildingSMART/IFC4.x-development' }}
+    if: ${{ github.server_url == 'https://github.com' && (github.repository == 'buildingSMART/IFC4.x-development' || github.repository == 'Ghesselink/IFC4.3.x-development') }}
     runs-on: ubuntu-22.04
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
@@ -64,7 +67,7 @@ jobs:
 
   publish:
     needs: configure
-    if: ${{ github.server_url == 'https://github.com' && github.repository == 'buildingSMART/IFC4.x-development' }}
+    if: ${{ github.server_url == 'https://github.com' && (github.repository == 'buildingSMART/IFC4.x-development' || github.repository == 'Ghesselink/IFC4.3.x-development') }}
     name: Publish ${{ matrix.edition }}
     runs-on: ubuntu-22.04
     timeout-minutes: 180
@@ -94,6 +97,13 @@ jobs:
               ;;
             ifc4.4-main)
               site=IFC4_4
+              ;;
+            # fork test: own directories, so nothing existing is overwritten
+            fork-test/1285-43)
+              site=FORKTEST_1285_IFC4_3
+              ;;
+            fork-test/1285-44)
+              site=FORKTEST_1285_IFC4_4
               ;;
             *)
               echo "Unsupported branch: ${GITHUB_REF_NAME}"
@@ -157,7 +167,7 @@ jobs:
       - name: Check out output repository
         uses: actions/checkout@v4
         with:
-          repository: buildingSMART/Standards-builds
+          repository: ghesselink/IFC4.3.x-output-2   # fork test: never the live Standards-builds
           path: output-repo
           fetch-depth: 1
           token: ${{ secrets.OUTPUT_2_TOKEN }}
